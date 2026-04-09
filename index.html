@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Aid Map</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Mapbox -->
+  <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet" />
+  <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+
+  <style>
+    body { margin: 0; }
+    #map { width: 100%; height: 100vh; }
+
+    .form-box {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      width: 250px;
+      z-index: 1;
+    }
+
+    input, button {
+      width: 100%;
+      margin-top: 5px;
+      padding: 8px;
+    }
+
+    button {
+      background: green;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="map"></div>
+
+<div class="form-box">
+  <h3>طلب مساعدة</h3>
+  <input type="text" id="people" placeholder="عدد الأشخاص">
+  <input type="text" id="needs" placeholder="شو ناقص؟ (أكل، مي...)">
+  <button onclick="addRequest()">إرسال</button>
+</div>
+
+<script>
+mapboxgl.accessToken = 'YOUR_MAPBOX_TOKEN';
+
+const map = new mapboxgl.Map({
+  container: 'map',
+  style: 'mapbox://styles/mapbox/dark-v10',
+  center: [35.5, 33.9], // لبنان
+  zoom: 8
+});
+
+// تحديد الموقع الحالي
+navigator.geolocation.getCurrentPosition(pos => {
+  const userLocation = [pos.coords.longitude, pos.coords.latitude];
+
+  map.flyTo({ center: userLocation, zoom: 12 });
+
+  new mapboxgl.Marker({ color: 'blue' })
+    .setLngLat(userLocation)
+    .addTo(map);
+
+  window.currentLocation = userLocation;
+});
+
+function addRequest() {
+  const people = document.getElementById("people").value;
+  const needs = document.getElementById("needs").value;
+
+  if (!window.currentLocation) {
+    alert("حدد موقعك أولاً");
+    return;
+  }
+
+  const request = {
+    people,
+    needs,
+    lng: window.currentLocation[0],
+    lat: window.currentLocation[1]
+  };
+
+  // عرض النقطة على الخريطة
+  const popup = new mapboxgl.Popup().setHTML(
+    `<strong>${needs}</strong><br>${people} أشخاص`
+  );
+
+  new mapboxgl.Marker({ color: 'red' })
+    .setLngLat([request.lng, request.lat])
+    .setPopup(popup)
+    .addTo(map);
+
+  // إرسال للباكند
+  fetch('http://localhost:3000/add', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(request)
+  });
+
+  alert("تم إرسال الطلب ✅");
+}
+</script>
+
+</body>
+</html>
